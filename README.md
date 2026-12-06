@@ -53,7 +53,6 @@ and timing overrides such as `FACTORY_YELLOW_SECONDS`,
 
 Full details: [API.md](API.md) · Postman collection:
 [docs/postman_collection.json](docs/postman_collection.json) ·
-Plain-language design walkthrough: [WALKTHROUGH.md](WALKTHROUGH.md)
 
 ---
 
@@ -284,6 +283,4 @@ I built this project with the help of Claude (Anthropic), which I used as a codi
 
 ---
 
-*Md Mehedi Hossain — Factory Floor Traffic & Bay Interlock System.
-Companion document: [WALKTHROUGH.md](WALKTHROUGH.md) explains the
-design in plain language.*
+*Md Mehedi Hossain — Factory Floor Traffic & Bay Interlock System.*
