@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Factory Interlock — Operator Console</title>
+<link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+<header>
+  <div class="header-left">
+    <h1>🏭 Factory Floor Traffic &amp; Bay Interlock</h1>
+    <span class="subtitle">Operator Console</span>
+  </div>
+  <div class="header-right">
+    <span id="connDot" class="conn-dot offline" title="Live stream status"></span>
+    <span id="connText" class="conn-text">connecting…</span>
+  </div>
+</header>
+
+<div id="errorBanner" class="error-banner hidden" role="alert">
+  <span id="errorText"></span>
+  <button id="errorClose" aria-label="Dismiss">×</button>
+</div>
+
+<section class="toolbar card">
+  <label>Junction
+    <select id="junctionSelect"></select>
+  </label>
+  <form id="createJunctionForm" class="inline-form">
+    <input id="newJunctionId" type="text" placeholder="New junction id (e.g. B)"
+           maxlength="32" autocomplete="off">
+    <button type="submit">➕ Create junction</button>
+  </form>
+  <div class="status-strip">
+    <span>Mode <span id="modeBadge" class="badge">—</span></span>
+    <span>Phase <strong id="phaseText">—</strong></span>
+    <span>Green axis <strong id="greenAxisText">—</strong></span>
+    <span>Controller <span id="controllerBadge" class="badge">—</span></span>
+    <span id="divergedBadge" class="badge danger hidden">⚠ DIVERGED (desired ≠ actual)</span>
+    <span id="manualInfo" class="manual-info"></span>
+  </div>
+</section>
+
+<main>
+  <section class="card junction-card">
+    <h2>Junction <span id="junctionTitle">—</span> — live view</h2>
+    <div class="junction-grid">
+      <div class="cell empty"></div>
+      <div class="cell arm" id="arm-NORTH"></div>
+      <div class="cell empty"></div>
+      <div class="cell arm" id="arm-WEST"></div>
+      <div class="cell center-box">
+        <div class="center-title">INTERLOCK</div>
+        <div class="center-scores">
+          <div>NS score <strong id="scoreNS">0</strong></div>
+          <div>EW score <strong id="scoreEW">0</strong></div>
+        </div>
+        <div class="center-waiting"><span id="totalWaiting">0</span> vehicles waiting</div>
+      </div>
+      <div class="cell arm" id="arm-EAST"></div>
+      <div class="cell empty"></div>
+      <div class="cell arm" id="arm-SOUTH"></div>
+      <div class="cell empty"></div>
+    </div>
+    <p class="legend">Big lights = <strong>actual</strong> (confirmed by the controller) ·
+       small lights = <strong>desired</strong> (what the engine has requested).</p>
+  </section>
+
+  <section class="card panel-card">
+    <h2>Simulation panel</h2>
+
+    <fieldset>
+      <legend>Vehicle telemetry</legend>
+      <div class="row">
+        <label>Direction
+          <select id="vehDirection">
+            <option>NORTH</option><option>SOUTH</option>
+            <option selected>EAST</option><option>WEST</option>
+          </select>
+        </label>
+        <label>Type
+          <select id="vehType">
+            <option>TRUCK</option><option>FORKLIFT</option>
+            <option>EMPLOYEE_VEHICLE</option><option>EMERGENCY</option>
+          </select>
+        </label>
+        <button id="arriveBtn">🚚 Vehicle arrived</button>
+      </div>
+      <div class="row">
+        <label>Waiting vehicle
+          <select id="clearVehicleSelect"><option value="">(none waiting)</option></select>
+        </label>
+        <button id="clearBtn">✅ Vehicle cleared</button>
+        <button id="emergencyBtn" class="danger-outline">🚨 Emergency arrival (NORTH)</button>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Operator commands (intents only)</legend>
+      <div class="row">
+        <label>Direction
+          <select id="cmdDirection">
+            <option>NORTH</option><option>SOUTH</option>
+            <option selected>EAST</option><option>WEST</option>
+          </select>
+        </label>
+        <button id="manualBtn" class="cmd-btn">✋ Manual green request</button>
+        <button id="autoBtn" class="cmd-btn">🤖 Return to automatic</button>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Controller simulation (PLC link)</legend>
+      <div class="row wrap">
+        <button data-ctl="ACK" class="ctl-btn">ACK</button>
+        <button data-ctl="NACK" class="ctl-btn">NACK</button>
+        <button data-ctl="OFFLINE" class="ctl-btn">OFFLINE</button>
+        <button data-ctl="DELAYED" class="ctl-btn">DELAYED</button>
+        <label>delay (s)
+          <input id="ctlDelay" type="number" value="2" min="0" step="0.5" class="small-input">
+        </label>
+        <span class="hint">current behaviour: <strong id="ctlBehaviour">ACK</strong></span>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Race-condition check</legend>
+      <div class="row">
+        <button id="stressBtn" class="stress">⚡ Concurrent stress test (5 simultaneous inputs)</button>
+      </div>
+      <p class="hint">Fires a truck, an emergency vehicle, a forklift, an employee
+        vehicle and a manual override at the same instant. The actor queue
+        serialises them — counts must stay exact and the safety rules must hold.</p>
+    </fieldset>
+  </section>
+
+  <section class="card audit-card">
+    <h2>Audit &amp; event history</h2>
+    <div class="row wrap">
+      <label>Event type
+        <select id="filterType">
+          <option value="">All</option>
+        </select>
+      </label>
+      <label>Direction
+        <select id="filterDirection">
+          <option value="">All</option>
+          <option>NORTH</option><option>SOUTH</option>
+          <option>EAST</option><option>WEST</option>
+        </select>
+      </label>
+      <label>Mode
+        <select id="filterMode">
+          <option value="">All</option>
+          <option>AUTOMATIC</option><option>MANUAL</option>
+          <option>DEGRADED</option><option>FAIL_SAFE</option>
+        </select>
+      </label>
+      <button id="refreshHistoryBtn">↻ Refresh</button>
+      <span class="hint" id="historyCount"></span>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>Time</th><th>Event</th><th>Direction</th><th>Mode</th><th>Details</th></tr>
+        </thead>
+        <tbody id="historyBody">
+          <tr><td colspan="5" class="muted">No entries yet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span>Factory Floor Traffic &amp; Bay Interlock System — Md Mehedi Hossain ·
+  Safety invariants: no conflicting greens · GREEN → YELLOW → ALL_RED → GREEN ·
+  fail-safe all-red on controller divergence.</span>
+</footer>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
