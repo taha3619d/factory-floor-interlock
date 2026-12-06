@@ -280,7 +280,7 @@ smoke test):
 
 ## 6. AI / Tool Usage
 
-AI assistance (Claude by Anthropic, via Muse) was used for code generation and documentation; the candidate reviewed the architecture and is responsible for explaining and modifying the implementation.
+I built this project with the help of Claude (Anthropic), which I used as a coding and documentation assistant. I designed, ran, and tested the system myself, and I can explain, debug, and modify every part of the implementation.
 
 ---
 
